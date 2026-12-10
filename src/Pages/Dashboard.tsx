@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { where } from 'firebase/firestore';
+import { expirationToDate } from '../utils/expiration';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -11,7 +12,7 @@ import { useAuth } from '../context/useAuth';
 import { MessageType } from '../models/Message/message';
 
 const getStatus = (message: MessageType): 'opened' | 'expired' | 'active' => {
-	if (dayjs(message.expiration).isBefore(dayjs())) return 'expired';
+	if (dayjs(expirationToDate(message.expiration)).isBefore(dayjs())) return 'expired';
 	if (message.opened) return 'opened';
 	return 'active';
 };
@@ -125,7 +126,7 @@ const Dashboard = () => {
 											)}
 										</td>
 										<td className="py-3 px-4 text-xs text-muted whitespace-nowrap">
-											{dayjs(msg.expiration).format('MMM D, YYYY HH:mm')}
+											{dayjs(expirationToDate(msg.expiration)).format('MMM D, YYYY HH:mm')}
 										</td>
 										<td className="py-3 px-4">
 											{status === 'opened' && (

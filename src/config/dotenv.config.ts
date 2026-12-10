@@ -34,7 +34,6 @@ export enum ENV {
 	FIRE_APP_ID = 'FIRE_APP_ID',
 	//
 	API_URL = 'API_URL',
-	ADMIN_EMAILS = 'ADMIN_EMAILS',
 }
 
 export const dotenv = new DotenvConfig();

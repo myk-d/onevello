@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import dayjs from 'dayjs';
+import { Timestamp } from 'firebase/firestore';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -123,6 +124,20 @@ describe('SecretID failure states', () => {
 
 		expect(await screen.findByRole('heading', { name: 'secretGone.expired.title' })).toBeInTheDocument();
 		expect(del).toHaveBeenCalledWith('abc');
+	});
+
+	it('treats a Timestamp expiration in the past as expired (secrets created after ONE-16)', async () => {
+		getById.mockResolvedValue({ ...base, expiration: Timestamp.fromDate(dayjs().subtract(1, 'hour').toDate()), oneTime: false });
+		renderPage();
+
+		expect(await screen.findByRole('heading', { name: 'secretGone.expired.title' })).toBeInTheDocument();
+	});
+
+	it('opens a secret whose Timestamp expiration is in the future', async () => {
+		getById.mockResolvedValue({ ...base, expiration: Timestamp.fromDate(dayjs().add(1, 'hour').toDate()), oneTime: false });
+		renderPage();
+
+		expect(await screen.findByPlaceholderText('form.passphrasePlaceholder')).toBeInTheDocument();
 	});
 
 	it('shows locked out when attempts reached the limit', async () => {

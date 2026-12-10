@@ -7,6 +7,7 @@ import { cn } from '../../utils/cn';
 import { formatFileSize } from '../../utils/formatFileSize';
 import { Button, DateTimeField, Icon, PassphraseInput } from '../UI/kit';
 import LogoSvg from '../UI/SVG/LogoSvg';
+import { MAX_EXPIRATION_DAYS } from '../../utils/expiration';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -180,6 +181,7 @@ const EncryptedMessageForm: React.FC<EncryptedMessageFormProps> = ({
 						render={({ field }) => (
 							<div className="flex flex-col gap-2">
 								<DateTimeField
+									maxDate={dayjs().add(MAX_EXPIRATION_DAYS, 'day')}
 									id="secret-expiration"
 									value={dayjs(field.value)}
 									onChange={(date) => {
@@ -205,7 +207,11 @@ const EncryptedMessageForm: React.FC<EncryptedMessageFormProps> = ({
 										</button>
 									))}
 								</div>
-								<span className="ov-help">{t('form.expiresAt', { date: dayjs(field.value).format('DD.MM.YYYY HH:mm') })}</span>
+								{errors.expiration ? (
+									<span className="ov-error">{t('form.expirationTooFar', { days: MAX_EXPIRATION_DAYS })}</span>
+								) : (
+									<span className="ov-help">{t('form.expiresAt', { date: dayjs(field.value).format('DD.MM.YYYY HH:mm') })}</span>
+								)}
 							</div>
 						)}
 					/>
