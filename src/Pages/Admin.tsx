@@ -1,5 +1,6 @@
 import { FirebaseError } from 'firebase/app';
-import { where } from 'firebase/firestore';
+import { Timestamp, where } from 'firebase/firestore';
+import { expirationToDate } from '../utils/expiration';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,8 +26,13 @@ const Admin = () => {
 		setMessages(null);
 		setPermissionDenied(false);
 		try {
-			const docs = await dbMessages.query(where('expiration', '<', dayjs().toISOString()));
-			setMessages(docs.sort((a, b) => dayjs(a.expiration).valueOf() - dayjs(b.expiration).valueOf()));
+			// Firestore compares only values of the same type: legacy ISO strings and new Timestamps need a query each.
+			const [legacy, current] = await Promise.all([
+				dbMessages.query(where('expiration', '<', dayjs().toISOString())),
+				dbMessages.query(where('expiration', '<', Timestamp.now())),
+			]);
+			const docs = [...legacy, ...current];
+			setMessages(docs.sort((a, b) => expirationToDate(a.expiration).getTime() - expirationToDate(b.expiration).getTime()));
 		} catch (error) {
 			if (NODE_ENV_DEV) console.error(error);
 			if (error instanceof FirebaseError && error.code === 'permission-denied') {
@@ -156,9 +162,9 @@ const Admin = () => {
 										</td>
 										<td
 											className="py-3 px-4 text-xs text-muted whitespace-nowrap"
-											title={t('admin.col.expiredDaysAgo', { count: Math.max(0, dayjs().diff(dayjs(msg.expiration), 'day')) })}
+											title={t('admin.col.expiredDaysAgo', { count: Math.max(0, dayjs().diff(dayjs(expirationToDate(msg.expiration)), 'day')) })}
 										>
-											{dayjs(msg.expiration).format('MMM D, YYYY HH:mm')}
+											{dayjs(expirationToDate(msg.expiration)).format('MMM D, YYYY HH:mm')}
 										</td>
 										<td className="py-3 px-4">
 											<button

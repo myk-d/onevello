@@ -1,16 +1,31 @@
+import dayjs from 'dayjs';
 import z from 'zod';
+import { isTimestamp, MAX_EXPIRATION_DAYS } from '../../utils/expiration';
+import type { Timestamp } from 'firebase/firestore';
 
 export const MAX_SECRET_LENGTH = 10_000;
 
 const MessageMetadata = {
 	createdAt: z.string(),
-	expiration: z.string(),
 	oneTime: z.boolean(),
 };
+
+// Stored: a Timestamp for new secrets, an ISO string for secrets created before ONE-16.
+const StoredExpiration = z.union([z.string(), z.custom<Timestamp>(isTimestamp)]);
+
+// Form value (ISO string): in the future and at most MAX_EXPIRATION_DAYS ahead, as the Firestore rules require.
+const FormExpiration = z.string().refine(
+	(value) => {
+		const date = dayjs(value);
+		return date.isValid() && date.isAfter(dayjs()) && !date.isAfter(dayjs().add(MAX_EXPIRATION_DAYS, 'day'));
+	},
+	{ message: `Expiration must be within ${MAX_EXPIRATION_DAYS} days` },
+);
 
 export const MessageSchema = z.object({
 	id: z.string(),
 	...MessageMetadata,
+	expiration: StoredExpiration,
 	ctB64: z.string(),
 	tagB64: z.string(),
 	ivB64: z.string(),
@@ -40,6 +55,7 @@ export const CreateMessageSchema = z
 			.max(MAX_SECRET_LENGTH, { message: `Max ${MAX_SECRET_LENGTH.toLocaleString()} characters` }),
 		passphrase: z.string().trim().min(3, { message: 'Passphrase is required' }),
 		...MessageMetadata,
+		expiration: FormExpiration,
 	})
 	.partial({ expiration: true });
 

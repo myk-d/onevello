@@ -1,0 +1,90 @@
+rules_version = '2';
+
+// OneVello Firestore rules (ONE-16). Source of truth for production: publish this file as is.
+// The secret link (document ID) is the capability: get/delete stay open by design (see the security audit, M4).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Admin = a custom claim set once with the Admin SDK (no personal data in the rules).
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /banners/{bannerId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidBanner(request.resource.data);
+      allow delete: if isAdmin();
+
+      function isValidBanner(b) {
+        return b.link is string
+          && b.link.size() <= 2048
+          && b.link.matches('^https://[^\\s]+$');
+      }
+    }
+
+    match /{collectionName}/{messageId} {
+
+      function isMessageCollection() {
+        return collectionName in ['production_messages', 'development_messages'];
+      }
+
+      // Every field a new secret may carry (SDK package + app metadata).
+      function allowedKeys() {
+        return ['ctB64', 'tagB64', 'ivB64', 'saltB64', 'passwordSaltB64', 'seq', 'algo', 'ts', 'version', 'keyLengthBits',
+                'createdAt', 'expiration', 'oneTime', 'fileUrl', 'fileMeta', 'userId', 'opened', 'attempts'];
+      }
+
+      function requiredKeys() {
+        return ['ctB64', 'tagB64', 'ivB64', 'saltB64', 'passwordSaltB64', 'seq', 'algo', 'ts', 'createdAt', 'expiration', 'oneTime'];
+      }
+
+      function isB64(v, minSize, maxSize) {
+        return v is string && v.size() >= minSize && v.size() <= maxSize && v.matches('^[A-Za-z0-9+/]+=*$');
+      }
+
+      function isValidNewMessage(d) {
+        return d.keys().hasOnly(allowedKeys())
+          && d.keys().hasAll(requiredKeys())
+          // AES-256-GCM package: 10 000 characters of UTF-8 text fit in ~40 KB of base64; 60 000 leaves room.
+          && isB64(d.ctB64, 4, 60000)
+          && isB64(d.tagB64, 24, 24)
+          && isB64(d.ivB64, 16, 16)
+          && isB64(d.saltB64, 24, 24)
+          && isB64(d.passwordSaltB64, 24, 24)
+          && d.seq is int && d.seq >= 0
+          && d.ts is int && d.ts > 0
+          && d.algo == 'AES-GCM'
+          && (!('version' in d) || d.version == 1)
+          && (!('keyLengthBits' in d) || d.keyLengthBits == 256)
+          // Metadata
+          && d.createdAt is string && d.createdAt.size() <= 40
+          && d.oneTime is bool
+          && d.expiration is timestamp
+          && d.expiration > request.time
+          && d.expiration <= request.time + duration.value(30, 'd') + duration.value(1, 'h')
+          // Attachment: both or neither; the file lives in our Storage bucket.
+          && (('fileUrl' in d) == ('fileMeta' in d))
+          && (!('fileUrl' in d) || (d.fileUrl is string && d.fileUrl.size() <= 2048
+               && d.fileUrl.matches('^https://firebasestorage[.]googleapis[.]com/.*')))
+          && (!('fileMeta' in d) || (d.fileMeta is string && d.fileMeta.size() <= 4096))
+          // Owner: absent for anonymous secrets, otherwise the signed-in user.
+          && (!('userId' in d) || (request.auth != null && d.userId == request.auth.uid))
+          && (!('opened' in d) || d.opened == false)
+          && (!('attempts' in d) || d.attempts == 0);
+      }
+
+      allow create: if isMessageCollection() && isValidNewMessage(request.resource.data);
+      allow get, delete: if isMessageCollection();
+      allow list: if isMessageCollection()
+        && (isAdmin() || (request.auth != null && resource.data.userId == request.auth.uid));
+      allow update: if isMessageCollection()
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attempts'])
+           && request.resource.data.attempts == resource.data.get('attempts', 0) + 1)
+          ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['opened'])
+           && request.resource.data.opened == true)
+        );
+    }
+  }
+}

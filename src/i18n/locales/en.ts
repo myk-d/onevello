@@ -281,6 +281,7 @@ const en = {
 		attach: 'Attach a file',
 		attachHelp: 'up to 5 MB, encrypted the same way',
 		fileName: 'Encrypted the same way, file name included.',
+		expirationTooFar: 'Choose a date within the next {{days}} days.',
 		expiresAt: 'Link stops working on {{date}}.',
 		creating: 'Sealing…',
 		sealing: 'Sealing in this browser…',
