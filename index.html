@@ -23,16 +23,7 @@
 		<meta name="twitter:title" content="OneVello" />
 		<meta name="twitter:description" content="Share once. Trust always. The link opens nothing without the passphrase." />
 		<meta name="twitter:image" content="https://onevello.myslennya.com/og-en.png" />
-		<script>
-			// Apply the saved theme before first paint (no flash). Keep the key in sync with src/constants/theme.ts.
-			(function () {
-				try {
-					var t = localStorage.getItem('onevello-theme');
-					if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-					document.documentElement.setAttribute('data-theme', t);
-				} catch (e) {}
-			})();
-		</script>
+		<script src="/theme-init.js"></script>
 	</head>
 	<body>
 		<div id="root"></div>
