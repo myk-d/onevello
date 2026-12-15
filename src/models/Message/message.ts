@@ -23,6 +23,18 @@ const FormExpiration = z.string().refine(
 	{ message: `Expiration must be within ${MAX_EXPIRATION_DAYS} days` },
 );
 
+const Argon2idParamsSchema = z.object({
+	memorySize: z.number(),
+	iterations: z.number(),
+	parallelism: z.number(),
+	hashLength: z.number(),
+});
+
+const Pbkdf2ParamsSchema = z.object({
+	iterations: z.number(),
+	hash: z.literal('SHA-256'),
+});
+
 export const MessageSchema = z.object({
 	id: z.string(),
 	...MessageMetadata,
@@ -37,6 +49,8 @@ export const MessageSchema = z.object({
 	ts: z.number(),
 	version: z.number().optional(),
 	keyLengthBits: z.union([z.literal(128), z.literal(192), z.literal(256)]).optional(),
+	kdf: z.enum(['argon2id', 'pbkdf2']).optional(),
+	kdfParams: z.union([Argon2idParamsSchema, Pbkdf2ParamsSchema]).optional(),
 	fileUrl: z.string().optional(),
 	// New secrets: JSON of the encrypted {name, type} package (same passphrase). Legacy secrets: plain fileName/fileType.
 	fileMeta: z.string().optional(),

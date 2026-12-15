@@ -154,7 +154,7 @@ const SecretID = () => {
 		setWrongText(null);
 
 		try {
-			const decryptedPkg = await PasswordChannel.decrypt(data.passphrase, message);
+			const decryptedPkg = await PasswordChannel.decrypt(data.passphrase, message, {}, { algo: 'AES-GCM', keyLengthBits: 256 });
 			// Text first: a wrong passphrase fails here and counts once. The file name and type are decrypted only afterwards.
 			setFileMeta(await resolveFileMeta(data.passphrase, message));
 			setDecryptedText(decryptedPkg);
@@ -222,7 +222,7 @@ const SecretID = () => {
 
 		const response = await fetch(message.fileUrl);
 		const encryptedPkg = await response.json();
-		const base64 = await PasswordChannel.decrypt(currentPassphrase, encryptedPkg);
+		const base64 = await PasswordChannel.decrypt(currentPassphrase, encryptedPkg, {}, { algo: 'AES-GCM', keyLengthBits: 256 });
 
 		const byteChars = atob(base64);
 		const byteArr = new Uint8Array(byteChars.length);
