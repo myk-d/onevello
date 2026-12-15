@@ -71,9 +71,17 @@ describe('MessageSchema expiration', () => {
 		id: 'x', createdAt: '2026-12-04T10:00:00.000Z', oneTime: false,
 		ctB64: 'a', tagB64: 'b', ivB64: 'c', saltB64: 'd', passwordSaltB64: 'e', seq: 1, algo: 'AES-GCM', ts: 1,
 	};
-	it('accepts a Timestamp (new) and an ISO string (legacy)', () => {
+	it('accepts a Timestamp (new) and an ISO string (legacy), with or without SDK 4.0 kdf fields', () => {
 		expect(MessageSchema.safeParse({ ...base, expiration: Timestamp.now() }).success).toBe(true);
 		expect(MessageSchema.safeParse({ ...base, expiration: '2026-12-05T10:00:00.000Z' }).success).toBe(true);
+		expect(
+			MessageSchema.safeParse({
+				...base,
+				expiration: Timestamp.now(),
+				kdf: 'argon2id',
+				kdfParams: { memorySize: 65536, iterations: 3, parallelism: 1, hashLength: 32 },
+			}).success,
+		).toBe(true);
 	});
 });
 

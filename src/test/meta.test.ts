@@ -43,8 +43,9 @@ describe('firebase.json security headers', () => {
 		expect(byKey.get('Permissions-Policy')).toContain('geolocation=()');
 	});
 
-	it('sets CSP with required directives and no unsafe-inline for scripts', () => {
-		const csp = byKey.get('Content-Security-Policy') ?? byKey.get('Content-Security-Policy-Report-Only') ?? '';
+	it('enforces CSP with required directives, wasm-unsafe-eval for Argon2id, and no unsafe-inline for scripts', () => {
+		expect(byKey.has('Content-Security-Policy-Report-Only')).toBe(false);
+		const csp = byKey.get('Content-Security-Policy') ?? '';
 		expect(csp).toContain("default-src 'self'");
 		expect(csp).toContain("frame-ancestors 'none'");
 		expect(csp).toContain("base-uri 'self'");
@@ -53,6 +54,7 @@ describe('firebase.json security headers', () => {
 		expect(csp).toContain('https://firestore.googleapis.com');
 		expect(csp).toContain('https://firebasestorage.googleapis.com');
 		const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+		expect(scriptSrc).toContain("'wasm-unsafe-eval'");
 		expect(scriptSrc).not.toContain("'unsafe-inline'");
 	});
 });

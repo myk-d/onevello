@@ -31,6 +31,7 @@ service cloud.firestore {
       // Every field a new secret may carry (SDK package + app metadata).
       function allowedKeys() {
         return ['ctB64', 'tagB64', 'ivB64', 'saltB64', 'passwordSaltB64', 'seq', 'algo', 'ts', 'version', 'keyLengthBits',
+                'kdf', 'kdfParams',
                 'createdAt', 'expiration', 'oneTime', 'fileUrl', 'fileMeta', 'userId', 'opened', 'attempts'];
       }
 
@@ -56,6 +57,8 @@ service cloud.firestore {
           && d.algo == 'AES-GCM'
           && (!('version' in d) || d.version == 1)
           && (!('keyLengthBits' in d) || d.keyLengthBits == 256)
+          && (!('kdf' in d) || d.kdf in ['argon2id', 'pbkdf2'])
+          && (!('kdfParams' in d) || (d.kdfParams is map && d.kdfParams.size() <= 4))
           // Metadata
           && d.createdAt is string && d.createdAt.size() <= 40
           && d.oneTime is bool
