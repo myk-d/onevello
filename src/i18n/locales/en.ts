@@ -225,7 +225,7 @@ const en = {
 				items: [
 					'A one-time secret: the recipient clicks "Break the seal and open".',
 					'A file attached to a one-time secret: after its first download.',
-					'An expired secret: the next time someone opens its link, or when an admin cleanup runs. It is not deleted at the exact moment it expires.',
+					'An expired secret: automatically after its expiration date via database TTL (usually within 24 hours), or earlier when someone opens the expired link or an admin runs cleanup. Any attached file is removed when the secret is deleted.',
 				],
 			},
 			{
@@ -318,7 +318,7 @@ const en = {
 			passphrase: 'Needed by the recipient to decrypt the secret. We never store it — if it is lost, the secret cannot be recovered.',
 			randomPassphrase: 'Generate a random passphrase.',
 			passphraseStrength: 'Longer passphrases with mixed case, numbers, and symbols are harder to guess.',
-			expirationDate: 'After this moment, the link stops working and is permanently deleted the next time anyone opens it.',
+			expirationDate: 'After this moment, the link stops working and the secret is automatically deleted (usually within 24 hours, or sooner if opened).',
 			oneTimeAccess: 'Opening the link once deletes the secret, even before it expires.',
 		},
 	},
@@ -449,13 +449,13 @@ const en = {
 			active: 'Waiting',
 			activeHint: 'Not opened yet and not expired.',
 			expired: 'Expired',
-			expiredHint: 'Past its expiration date. It will be deleted the next time someone opens the link, or by an admin cleanup.',
+			expiredHint: 'Past its expiration date. Automatically removed by database TTL (usually within 24 hours), or earlier if opened or cleaned up.',
 		},
 	},
 	admin: {
 		heading: 'Expired secrets',
 		description:
-			'Secrets that have passed their expiration date are only removed automatically when someone opens their link. This lists every expired secret still stored in the database — including anonymous ones with no owner — so you can permanently delete them and free up storage.',
+			'New expired secrets are removed automatically via database TTL (usually within 24 hours). This lists any expired secrets still stored — including legacy secrets created before TTL or ones awaiting cleanup — so you can delete them immediately.',
 		empty: 'No expired secrets to clean up.',
 		delete: 'Delete',
 		deleteHint: 'Permanently deletes this secret and its attached file (if any). This cannot be undone.',
