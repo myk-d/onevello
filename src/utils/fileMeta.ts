@@ -24,7 +24,7 @@ export const resolveFileMeta = async (
 
 	if (message.fileMeta) {
 		try {
-			const parsed = JSON.parse(await PasswordChannel.decrypt(passphrase, JSON.parse(message.fileMeta)));
+			const parsed = JSON.parse(await PasswordChannel.decrypt(passphrase, JSON.parse(message.fileMeta), {}, { algo: 'AES-GCM', keyLengthBits: 256 }));
 			if (typeof parsed?.name === 'string') return {
 					name: parsed.name,
 					type: typeof parsed.type === 'string' ? parsed.type : '',
