@@ -6,6 +6,33 @@
 			"**/.*",
 			"**/node_modules/**"
 		],
+		"headers": [
+			{
+				"source": "**",
+				"headers": [
+					{
+						"key": "Content-Security-Policy-Report-Only",
+						"value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://firebasestorage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://*.firebaseapp.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+					},
+					{
+						"key": "X-Frame-Options",
+						"value": "DENY"
+					},
+					{
+						"key": "Referrer-Policy",
+						"value": "no-referrer"
+					},
+					{
+						"key": "X-Content-Type-Options",
+						"value": "nosniff"
+					},
+					{
+						"key": "Permissions-Policy",
+						"value": "camera=(), microphone=(), geolocation=()"
+					}
+				]
+			}
+		],
 		"rewrites": [
 			{
 				"source": "**",
@@ -15,5 +42,24 @@
 	},
 	"firestore": {
 		"rules": "firestore.rules"
-	}
+	},
+	"storage": {
+		"rules": "storage.rules"
+	},
+	"functions": [
+		{
+			"source": "functions",
+			"codebase": "default",
+			"ignore": [
+				"node_modules",
+				".git",
+				"firebase-debug.log",
+				"firebase-debug.*.log",
+				"*.local"
+			],
+			"predeploy": [
+				"npm --prefix \"$RESOURCE_DIR\" run build"
+			]
+		}
+	]
 }

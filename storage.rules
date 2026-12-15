@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Encrypted attachments of secrets: message_media/<timestamp>_<name>
+    match /message_media/{fileName} {
+      // Read one object by its name (getDownloadURL). No listing of the folder.
+      allow get: if true;
+      allow list: if false;
+
+      // Only new objects: encrypted JSON envelope, max 8 MB
+      // (5 MB file → base64 + JSON is about 6.7 MB).
+      allow create: if request.resource.size < 8 * 1024 * 1024
+                    && request.resource.contentType == 'application/json'
+                    && fileName.matches('^[0-9]+_[^/]{1,200}$');
+
+      // No overwriting of an existing file.
+      allow update: if false;
+
+      // The client deletes a one-time file after its download (same "link = access" model as Firestore).
+      allow delete: if true;
+    }
+
+    // Everything else in the bucket: denied (no match = no access).
+  }
+}

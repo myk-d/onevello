@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import z from 'zod';
 import { isTimestamp, MAX_EXPIRATION_DAYS } from '../../utils/expiration';
+import { getPassphraseStrength, MIN_PASSPHRASE_LENGTH } from '../../utils/passphrase';
 import type { Timestamp } from 'firebase/firestore';
 
 export const MAX_SECRET_LENGTH = 10_000;
@@ -53,7 +54,11 @@ export const CreateMessageSchema = z
 			.trim()
 			.min(1, { message: 'Secret text is required' })
 			.max(MAX_SECRET_LENGTH, { message: `Max ${MAX_SECRET_LENGTH.toLocaleString()} characters` }),
-		passphrase: z.string().trim().min(3, { message: 'Passphrase is required' }),
+		passphrase: z
+			.string()
+			.trim()
+			.min(MIN_PASSPHRASE_LENGTH, { message: 'form.passphraseTooShort' })
+			.refine((value) => getPassphraseStrength(value) >= 2, { message: 'form.passphraseWeak' }),
 		...MessageMetadata,
 		expiration: FormExpiration,
 	})
