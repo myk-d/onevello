@@ -8,12 +8,23 @@ import { CreateMessageType } from '../../../models/Message/message';
 import EncryptedMessageForm from '../EncryptedMessageForm';
 
 const generate = vi.fn();
-const Harness = ({ loading = false, file = null }: { loading?: boolean; file?: File | null }) => {
+const Harness = ({
+	loading = false,
+	file = null,
+	passphraseError,
+}: {
+	loading?: boolean;
+	file?: File | null;
+	passphraseError?: string;
+}) => {
 	const { register, control, formState } = useForm<CreateMessageType>({ defaultValues: { text: '', passphrase: '' } });
+	const errors = passphraseError
+		? { ...formState.errors, passphrase: { type: 'manual', message: passphraseError } }
+		: formState.errors;
 	return (
 		<EncryptedMessageForm
 			register={register}
-			errors={formState.errors}
+			errors={errors}
 			control={control}
 			generateRandomPassphrase={generate}
 			attachedFile={file}
@@ -58,11 +69,24 @@ describe('EncryptedMessageForm', () => {
 		expect(submit).toBeDisabled();
 	});
 
-	it('idle: no veil; shows the secret help and the expiry help', () => {
+	it('idle: no veil; shows the secret help, passphrase help and the expiry help', () => {
 		render(<Harness />);
 		expect(screen.queryByText('form.sealing')).toBeNull();
 		expect(screen.getByText('form.secretHelp')).toBeInTheDocument();
+		expect(screen.getByText('form.passphraseHelp')).toBeInTheDocument();
 		expect(screen.getByText(/form\.expiresAt/)).toBeInTheDocument();
+	});
+
+	it('shows weak, fair and strong meter levels and inline passphrase errors', () => {
+		render(<Harness passphraseError="form.passphraseWeak" />);
+		const input = screen.getByPlaceholderText('form.passphrasePlaceholder');
+		fireEvent.change(input, { target: { value: 'short' } });
+		expect(document.querySelector('.ov-meter')).toHaveAttribute('data-level', '1');
+		fireEvent.change(input, { target: { value: 'passphrase12' } });
+		expect(document.querySelector('.ov-meter')).toHaveAttribute('data-level', '2');
+		fireEvent.change(input, { target: { value: 'Abcdef123456' } });
+		expect(document.querySelector('.ov-meter')).toHaveAttribute('data-level', '3');
+		expect(screen.getByText('form.passphraseWeak')).toBeInTheDocument();
 	});
 
 	it('filled file row shows name, size, the encrypted-name help and a ghost Remove', () => {

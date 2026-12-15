@@ -14,6 +14,7 @@ import { useAuth } from '../context/useAuth';
 import { CreateMessageSchema, CreateMessageType, MessageType } from '../models/Message/message';
 import { toStoredExpiration } from '../utils/expiration';
 import { encryptFileMeta, opaqueStorageName } from '../utils/fileMeta';
+import { generateRandomPassphrase as createRandomPassphrase } from '../utils/passphrase';
 import { NODE_ENV_DEV } from '../utils/NODE_ENV';
 import { cn } from '../utils/cn';
 import { toast } from '../components/UI/kit';
@@ -98,15 +99,9 @@ const Secret = () => {
 	};
 
 	const generateRandomPassphrase = () => {
-		const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-		const length = Math.floor(Math.random() * (10 - 5 + 1)) + 5;
+		const passphrase = createRandomPassphrase();
 
-		let passphrase = '';
-		for (let i = 0; i < length; i++) {
-			passphrase += characters.charAt(Math.floor(Math.random() * characters.length));
-		}
-
-		setValue('passphrase', passphrase);
+		setValue('passphrase', passphrase, { shouldValidate: true });
 		navigator.clipboard.writeText(passphrase);
 		toast.success(t('toasts.passphraseCopied'));
 	};

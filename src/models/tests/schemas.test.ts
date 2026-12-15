@@ -3,6 +3,7 @@ import { Timestamp } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
 import { BannerSchema } from '../Banner/banner';
 import { CreateMessageSchema, MessageSchema } from '../Message/message';
+import { PassphraseSchema } from '../Passphrase/passphrase';
 
 const form = (expiration: string) => ({
 	text: 'secret',
@@ -21,6 +22,47 @@ describe('CreateMessageSchema expiration', () => {
 	it('rejects a date beyond 30 days or in the past', () => {
 		expect(CreateMessageSchema.safeParse(form(dayjs().add(31, 'day').toISOString())).success).toBe(false);
 		expect(CreateMessageSchema.safeParse(form(dayjs().subtract(1, 'minute').toISOString())).success).toBe(false);
+	});
+});
+
+describe('CreateMessageSchema passphrase policy', () => {
+	const withPassphrase = (passphrase: string) => ({
+		...form(dayjs().add(1, 'hour').toISOString()),
+		passphrase,
+	});
+
+	it('rejects passphrases shorter than 12 characters', () => {
+		const res = CreateMessageSchema.safeParse(withPassphrase('Ab1!short'));
+		expect(res.success).toBe(false);
+		if (!res.success) {
+			expect(res.error.issues[0].message).toBe('form.passphraseTooShort');
+		}
+	});
+
+	it('blocks weak passphrases even at 12+ characters', () => {
+		const res = CreateMessageSchema.safeParse(withPassphrase('abcdefghijkl'));
+		expect(res.success).toBe(false);
+		if (!res.success) {
+			expect(res.error.issues[0].message).toBe('form.passphraseWeak');
+		}
+	});
+
+	it('accepts fair and strong passphrases of 12+ characters', () => {
+		expect(CreateMessageSchema.safeParse(withPassphrase('passphrase12')).success).toBe(true);
+		expect(CreateMessageSchema.safeParse(withPassphrase('Abcdef12345!')).success).toBe(true);
+	});
+});
+
+describe('PassphraseSchema (reveal)', () => {
+	it('accepts any non-empty passphrase so legacy short secrets still open', () => {
+		expect(PassphraseSchema.safeParse({ passphrase: 'a' }).success).toBe(true);
+		expect(PassphraseSchema.safeParse({ passphrase: 'abc' }).success).toBe(true);
+		expect(PassphraseSchema.safeParse({ passphrase: 'long-enough-passphrase' }).success).toBe(true);
+	});
+
+	it('rejects empty or whitespace-only passphrases', () => {
+		expect(PassphraseSchema.safeParse({ passphrase: '' }).success).toBe(false);
+		expect(PassphraseSchema.safeParse({ passphrase: '   ' }).success).toBe(false);
 	});
 });
 
