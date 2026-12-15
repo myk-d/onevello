@@ -67,4 +67,12 @@ describe('brand copy', () => {
 		expect(en.howItWorks.sections.zeroKnowledge.title).toContain('Zero-Knowledge');
 		expect(en.privacyPolicy.sections[0].title).toContain('Zero-Knowledge');
 	});
+
+	it('includes passphrase policy copy keys in both languages', () => {
+		for (const locale of [en, uk]) {
+			expect(locale.form.passphraseHelp.trim().length).toBeGreaterThan(0);
+			expect(locale.form.passphraseTooShort).toContain('{{min}}');
+			expect(locale.form.passphraseWeak.trim().length).toBeGreaterThan(0);
+		}
+	});
 });

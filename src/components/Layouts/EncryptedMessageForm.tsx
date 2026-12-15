@@ -8,6 +8,7 @@ import { formatFileSize } from '../../utils/formatFileSize';
 import { Button, DateTimeField, Icon, PassphraseInput } from '../UI/kit';
 import LogoSvg from '../UI/SVG/LogoSvg';
 import { MAX_EXPIRATION_DAYS } from '../../utils/expiration';
+import { getPassphraseStrength, MIN_PASSPHRASE_LENGTH } from '../../utils/passphrase';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -42,18 +43,7 @@ const EncryptedMessageForm: React.FC<EncryptedMessageFormProps> = ({
 	const isNearLimit = charCount > MAX_SECRET_LENGTH * 0.9;
 	const [activePreset, setActivePreset] = useState<string>('d1');
 
-	const passphraseStrength = (() => {
-		if (passphraseValue.length < 3) return 0;
-		let score = 0;
-		if (passphraseValue.length >= 8) score++;
-		if (passphraseValue.length >= 12) score++;
-		if (/[A-Z]/.test(passphraseValue) && /[a-z]/.test(passphraseValue)) score++;
-		if (/\d/.test(passphraseValue)) score++;
-		if (/[^A-Za-z0-9]/.test(passphraseValue)) score++;
-		if (score <= 1) return 1;
-		if (score <= 3) return 2;
-		return 3;
-	})();
+	const passphraseStrength = getPassphraseStrength(passphraseValue);
 
 	const strengthLabel = passphraseStrength === 1 ? 'weak' : passphraseStrength === 2 ? 'fair' : 'strong';
 	const strengthTextColor = passphraseStrength === 1 ? 'text-danger' : passphraseStrength === 2 ? 'text-warning' : 'text-success';
@@ -153,7 +143,7 @@ const EncryptedMessageForm: React.FC<EncryptedMessageFormProps> = ({
 						}
 						{...register('passphrase')}
 					/>
-					{passphraseValue.length >= 3 && (
+					{passphraseStrength > 0 && (
 						<>
 							<div className="ov-meter" data-level={passphraseStrength}>
 								<i />
@@ -166,7 +156,10 @@ const EncryptedMessageForm: React.FC<EncryptedMessageFormProps> = ({
 							</div>
 						</>
 					)}
-					{errors.passphrase && <span className="ov-error">{errors.passphrase.message}</span>}
+					{errors.passphrase?.message && (
+						<span className="ov-error">{t(errors.passphrase.message, { min: MIN_PASSPHRASE_LENGTH })}</span>
+					)}
+					<span className="ov-help">{t('form.passphraseHelp')}</span>
 				</div>
 
 				{/* expiration time */}
