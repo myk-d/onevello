@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { expirationToDate } from '../../utils/expiration';
 import { useTranslation } from 'react-i18next';
 import { MessageType } from '../../models/Message/message';
 import LogoSvg from '../UI/SVG/LogoSvg';
@@ -24,7 +25,7 @@ const SealedGate = ({ message, opening, failed, onOpen }: SealedGateProps) => {
 
 				<div className="flex flex-wrap justify-center gap-2">
 					<span className="ov-chip">{t('secretId.gate.oneTime')}</span>
-					<span className="ov-chip mono">{t('secretId.gate.expires', { date: dayjs(message.expiration).format('DD.MM HH:mm') })}</span>
+					<span className="ov-chip mono">{t('secretId.gate.expires', { date: dayjs(expirationToDate(message.expiration)).format('DD.MM HH:mm') })}</span>
 					{message.fileUrl && (
 						<span className="ov-chip">
 							<Icon name="file" size={14} />

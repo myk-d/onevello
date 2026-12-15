@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router';
 import { UrlConfig } from '../constants/UrlConfig';
 import { useAuth } from '../context/useAuth';
 import { CreateMessageSchema, CreateMessageType, MessageType } from '../models/Message/message';
+import { toStoredExpiration } from '../utils/expiration';
 import { encryptFileMeta, opaqueStorageName } from '../utils/fileMeta';
 import { NODE_ENV_DEV } from '../utils/NODE_ENV';
 import { cn } from '../utils/cn';
@@ -73,10 +74,11 @@ const Secret = () => {
 				fileMeta = await encryptFileMeta(data.passphrase, { name: attachedFile.name, type: attachedFile.type, size: attachedFile.size });
 			}
 
+			const expirationIso = data.expiration || dayjs().add(1, 'day').toISOString();
 			const messageToSave: Omit<MessageType, 'id'> = {
 				...encryptedPkg,
 				createdAt: data.createdAt,
-				expiration: data.expiration || dayjs().add(1, 'day').toISOString(),
+				expiration: toStoredExpiration(expirationIso),
 				oneTime: data.oneTime,
 				...(fileUrl ? { fileUrl, fileMeta } : {}),
 				...(user ? { userId: user.uid, opened: false } : {}),
@@ -85,7 +87,7 @@ const Secret = () => {
 			const result = await dbMessages.create(messageToSave);
 
 			localStorage.setItem(isSecretWasCreatedOnDeviceStorageKey, 'true');
-			setSummary({ oneTime: data.oneTime, expiration: messageToSave.expiration, fileName: attachedFile?.name, fileSize: attachedFile?.size });
+			setSummary({ oneTime: data.oneTime, expiration: expirationIso, fileName: attachedFile?.name, fileSize: attachedFile?.size });
 			setEncryptedMessageId(result.id);
 		} catch (error) {
 			if (NODE_ENV_DEV) console.error('Error:', error);

@@ -7,7 +7,8 @@ const LocalizedField = z.object({
 
 export const BannerSchema = z.object({
 	id: z.string(),
-	link: z.string().url(),
+	// Only https links: a javascript: URL would run in the OneVello origin (security audit L2).
+	link: z.string().url().refine((value) => value.startsWith('https://'), { message: 'Banner link must use https' }),
 	imageUrl: LocalizedField,
 	text: LocalizedField,
 	appName: z.string(),

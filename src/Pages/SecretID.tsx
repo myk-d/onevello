@@ -13,6 +13,7 @@ import { SecretIDLoader } from '../components/UI/SecretIDLoader';
 import { dbMessages, deleteImageFromStorage } from '../config/firebase.config';
 import { MessageType } from '../models/Message/message';
 import { PassphraseSchema, PassphraseType } from '../models/Passphrase/passphrase';
+import { expirationToDate } from '../utils/expiration';
 import { FileMeta, resolveFileMeta } from '../utils/fileMeta';
 import { NODE_ENV_DEV } from '../utils/NODE_ENV';
 
@@ -83,7 +84,7 @@ const SecretID = () => {
 					return;
 				}
 
-				const isExpired = dayjs(message.expiration).isBefore(dayjs());
+				const isExpired = dayjs(expirationToDate(message.expiration)).isBefore(dayjs());
 				if (isExpired || (message.attempts ?? 0) >= MAX_ATTEMPTS) {
 					setFetchState({ status: isExpired ? FetchStatus.Expired : FetchStatus.LockedOut });
 					// Best-effort cleanup: a failure here must not turn this screen into a load error.
